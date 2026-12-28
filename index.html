@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demo Facility 3D — Engineering View</title>
+  <title>Demo Facility 3D — Muon Vision</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -70,40 +70,41 @@
       border-top: 1px solid rgba(255,255,255,0.06); padding-top: 6px;
     }
 
-    /* Panel de calibración rápida (arriba derecha debajo de top-bar) */
-    #calib-panel {
+    /* Panel interactivo para clientes: Mover Sensores */
+    #sensor-panel {
       display: none;
       position: absolute; top: 62px; right: 16px;
-      background: rgba(16, 21, 28, 0.94);
+      background: rgba(16, 21, 28, 0.92);
       backdrop-filter: blur(14px);
-      border: 1px solid rgba(103,199,235,0.35);
-      border-radius: 12px; padding: 12px 14px;
-      width: 240px; z-index: 25;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
-      font-size: 11px;
-    }
-    #calib-panel.open { display: block; }
-    #calib-panel h4 {
-      font-size: 11px; color: #67c7eb; text-transform: uppercase;
-      letter-spacing: 0.06em; margin-bottom: 8px;
-    }
-    #calib-panel select {
-      width: 100%; padding: 5px 8px; margin-bottom: 10px;
-      background: #1b2430; color: #e6eef5;
-      border: 1px solid rgba(255,255,255,0.16); border-radius: 6px;
+      border: 1px solid rgba(103,199,235,0.32);
+      border-radius: 12px; padding: 13px 15px;
+      width: 255px; z-index: 25;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.48);
       font-size: 11.5px;
     }
-    .calib-row { margin-bottom: 8px; }
-    .calib-row label { display: flex; justify-content: space-between; color: #9fb0c0; margin-bottom: 2px; }
-    .calib-row label span { color: #67c7eb; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .calib-row input[type="range"] { width: 100%; accent-color: #67c7eb; cursor: pointer; }
-    #calib-copy {
-      width: 100%; margin-top: 6px; padding: 6px;
-      background: rgba(103,199,235,0.16); color: #67c7eb;
-      border: 1px solid rgba(103,199,235,0.45); border-radius: 7px;
+    #sensor-panel.open { display: block; }
+    #sensor-panel h4 {
+      font-size: 10.5px; color: #67c7eb; text-transform: uppercase;
+      letter-spacing: 0.07em; margin-bottom: 10px;
+    }
+    .sp-row { margin-bottom: 10px; }
+    .sp-row label {
+      display: flex; justify-content: space-between;
+      color: #c8d4e0; font-size: 11px; margin-bottom: 3px;
+    }
+    .sp-row label span { color: #67c7eb; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .sp-row input[type="range"] { width: 100%; accent-color: #67c7eb; cursor: pointer; }
+    .sp-note {
+      font-size: 10px; color: #8fa0b0; line-height: 1.35;
+      border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; margin-top: 4px;
+    }
+    #sp-reset {
+      width: 100%; margin-top: 8px; padding: 6px;
+      background: rgba(103,199,235,0.14); color: #67c7eb;
+      border: 1px solid rgba(103,199,235,0.4); border-radius: 7px;
       font-size: 11px; font-weight: 600; cursor: pointer;
     }
-    #calib-copy:hover { background: #67c7eb; color: #0b1522; }
+    #sp-reset:hover { background: #67c7eb; color: #0b1522; }
 
     /* Barra superior derecha */
     .top-bar {
@@ -208,7 +209,7 @@
     .label-3d.tube { color: #d8cfc4; font-size: 10px; font-weight: 500; }
     .label-3d.sensor {
       background: rgba(16, 21, 28, 0.85);
-      border: 1px solid rgba(232,72,58,0.8);
+      border: 1px solid rgba(59,130,246,0.85);
       padding: 2px 6px; border-radius: 4px; font-size: 10px; color: #fff;
     }
 
@@ -216,6 +217,7 @@
       .info-card, .demo-badge, .divider { display: none; }
       .control-bar { bottom: 10px; padding: 6px; gap: 6px; }
       .seg-btn { padding: 5px 8px; font-size: 11px; }
+      #sensor-panel { top: auto; bottom: 72px; right: 10px; width: 220px; }
     }
   </style>
 </head>
@@ -249,32 +251,15 @@
           <span id="val-m4">100%</span>
         </div>
       </div>
-      <div class="info-hint" id="info-hint">Usa "Rayos X" o "Ajustar" para calibrar posiciones.</div>
+      <div class="info-hint" id="info-hint">Haz clic en un sensor o anomalía para inspeccionar. Usa "Rayos X" o "Sensores".</div>
     </div>
 
-    <!-- Panel de calibración en vivo -->
-    <div id="calib-panel">
-      <h4>Calibrar posición</h4>
-      <select id="calib-target">
-        <option value="C">Sensor C (Horizontal)</option>
-        <option value="A">Sensor A (Vertical)</option>
-        <option value="B">Sensor B (Vertical)</option>
-        <option value="D">Sensor D (Vertical)</option>
-        <option value="bin">Anomalía (bin 1)</option>
-      </select>
-      <div class="calib-row">
-        <label>Eje X <span id="c-val-x">0.0</span></label>
-        <input type="range" id="c-x" min="-8" max="8" step="0.1" value="0" />
-      </div>
-      <div class="calib-row">
-        <label>Eje Y (Altura) <span id="c-val-y">0.0</span></label>
-        <input type="range" id="c-y" min="-4" max="3" step="0.1" value="0" />
-      </div>
-      <div class="calib-row">
-        <label>Eje Z <span id="c-val-z">0.0</span></label>
-        <input type="range" id="c-z" min="-8" max="8" step="0.1" value="0" />
-      </div>
-      <button id="calib-copy">Copiar coordenadas</button>
+    <!-- Panel interactivo para mover sensores dentro de sus tubos -->
+    <div id="sensor-panel">
+      <h4 id="sp-title">Deslizar sensores en tubo</h4>
+      <div id="sp-sliders"></div>
+      <div class="sp-note" id="sp-note">Los sensores verticales se mantienen siempre bajo la línea de la tierra.</div>
+      <button id="sp-reset">Restaurar posiciones</button>
     </div>
 
     <!-- Barra superior derecha -->
@@ -284,7 +269,7 @@
         <span style="color:#556270">|</span>
         <button class="lang-btn" id="btn-en">EN</button>
       </div>
-      <button class="icon-btn" id="btn-play">⏸ <span id="txt-play">Pausa</span></button>
+      <button class="icon-btn" id="btn-play">▶ <span id="txt-play">Play</span></button>
       <button class="icon-btn" id="btn-reset">↺ <span id="txt-reset">Reset</span></button>
     </div>
 
@@ -299,7 +284,7 @@
       <div class="divider"></div>
       <div class="seg-group">
         <button class="seg-btn" id="btn-xray">Rayos X</button>
-        <button class="seg-btn" id="btn-calib">Ajustar</button>
+        <button class="seg-btn" id="btn-sensors">Sensores</button>
       </div>
       <div class="divider"></div>
       <div class="seg-group">
@@ -324,7 +309,7 @@
           </div>
           <label class="layer-item">
             <input type="checkbox" id="chk-subsurface" checked />
-            <span id="lbl-subsurface">Subsuelo (Tubos 1–5 + Zanja)</span>
+            <span id="lbl-subsurface">Subsuelo (Tubos 5–1 + Zanja)</span>
           </label>
           <label class="layer-item">
             <input type="checkbox" id="chk-cones" checked />
@@ -351,508 +336,37 @@
 
   <script>
     (function () {
-      const GLB_URL = 'https://lguerramv.github.io/Demo-3d-mesh/lucas.glb';
-      const loadingOverlay = document.getElementById('loading-overlay');
-      const loadingText = document.getElementById('loading-text');
-      const errBox = document.getElementById('error-box');
-
-      function showError(msg) {
-        loadingOverlay.style.display = 'none';
-        errBox.style.display = 'block';
-        errBox.textContent = msg;
-      }
-
-      const container = document.getElementById('canvas-container');
-      const labelsLayer = document.getElementById('labels-layer');
-      const getW = () => Math.max(container.clientWidth || window.innerWidth, 1);
-      const getH = () => Math.max(container.clientHeight || window.innerHeight, 1);
-
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x10151c);
-
-      const camera = new THREE.PerspectiveCamera(40, getW() / getH(), 0.1, 500);
-      const presets = {
-        iso:  { pos: new THREE.Vector3(16, 12, 18), target: new THREE.Vector3(0, 0, 0) },
-        top:  { pos: new THREE.Vector3(0, 26, 0.01), target: new THREE.Vector3(0, 0, 0) },
-        side: { pos: new THREE.Vector3(24, 2.5, 0), target: new THREE.Vector3(0, -0.5, 0) }
-      };
-      camera.position.copy(presets.iso.pos);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setSize(getW(), getH());
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.outputEncoding = THREE.sRGBEncoding;
-      container.insertBefore(renderer.domElement, container.firstChild);
-
-      const controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.06;
-      controls.target.copy(presets.iso.target);
-      controls.autoRotate = false;
-
-      scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-      dirLight.position.set(15, 25, 15);
-      scene.add(dirLight);
-
-      // 1) Malla real (lucas.glb)
-      const meshGroup = new THREE.Group();
-      const meshMaterials = [];
-      scene.add(meshGroup);
-
-      function setSurfaceOpacity(pct) {
-        const alpha = pct / 100;
-        document.getElementById('val-opacity').textContent = pct + '%';
-        document.getElementById('val-m4').textContent = pct + '%';
-        document.getElementById('rng-opacity').value = pct;
-        document.getElementById('btn-xray').classList.toggle('active', pct < 100);
-        meshGroup.visible = pct > 0 && document.getElementById('chk-mesh').checked;
-        meshMaterials.forEach(mat => {
-          mat.transparent = alpha < 0.99;
-          mat.opacity = alpha;
-          mat.depthWrite = alpha > 0.5;
-          mat.needsUpdate = true;
-        });
-      }
-
-      const loader = new THREE.GLTFLoader();
-      loader.load(
-        GLB_URL,
-        (gltf) => {
-          const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 20 / maxDim;
-          model.scale.setScalar(scale);
-          model.position.sub(center.multiplyScalar(scale));
-
-          model.traverse(child => {
-            if (child.isMesh && child.material) {
-              const mats = Array.isArray(child.material) ? child.material : [child.material];
-              mats.forEach(m => {
-                m.side = THREE.DoubleSide;
-                meshMaterials.push(m);
-              });
-            }
-          });
-
-          meshGroup.add(model);
-          loadingOverlay.style.display = 'none';
-        },
-        (xhr) => {
-          if (xhr.total) {
-            loadingText.textContent = `Cargando lucas.glb… ${Math.round((xhr.loaded / xhr.total) * 100)}%`;
-          }
-        },
-        () => showError('No se pudo cargar lucas.glb.')
-      );
-
-      // 2) Subsuelo (Zanja + 5 Tubos)
-      const subsurfaceGroup = new THREE.Group();
-      const subBox = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(9.5, 2.4, 6.2)),
-        new THREE.LineBasicMaterial({ color: 0x67c7eb, transparent: true, opacity: 0.35 })
-      );
-      subBox.position.set(1.2, -1.6, 0.8);
-      subsurfaceGroup.add(subBox);
-
-      const tubeLabels = [];
-      const tubeZs = [-1.4, -0.3, 0.8, 1.9, 3.0];
-      tubeZs.forEach((tz, idx) => {
-        const pipe = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.11, 0.11, 9.2, 16),
-          new THREE.MeshStandardMaterial({ color: 0x9aa6b2, metalness: 0.5, roughness: 0.4 })
-        );
-        pipe.rotation.z = Math.PI / 2;
-        pipe.position.set(1.2, -1.45, tz);
-        subsurfaceGroup.add(pipe);
-        tubeLabels.push({ text: 'Tube ' + (idx + 1), pos: new THREE.Vector3(-3.6, -1.1, tz) });
-      });
-
-      const trenchFloor = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.2, 6.0),
-        new THREE.MeshStandardMaterial({ color: 0x3b444e, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
-      );
-      trenchFloor.rotation.x = -Math.PI / 2;
-      trenchFloor.position.set(-2.5, -2.7, 0.8);
-      subsurfaceGroup.add(trenchFloor);
-      scene.add(subsurfaceGroup);
-
-      // 3) Anomalía de agua (bin 1) sobre el bloque de totes IBC
-      const anomalyGroup = new THREE.Group();
-      const binCenter = new THREE.Vector3(-0.3, 0.3, 0.0);
-      const binContainer = new THREE.Group();
-      binContainer.position.copy(binCenter);
-
-      const binBox = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.6, 1.4, 1.6)),
-        new THREE.LineBasicMaterial({ color: 0x4fd1f5, transparent: true, opacity: 0.9 })
-      );
-      binContainer.add(binBox);
-
-      const pickables = [];
-      const voxelColors = [0x6a1b9a, 0x9c27b0, 0xd81b60, 0xf4511e, 0xffa726, 0xffca28];
-      const voxelGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
-      for (let x = -2; x <= 2; x++) {
-        for (let y = -2; y <= 2; y++) {
-          for (let z = -2; z <= 2; z++) {
-            const dist = Math.sqrt(x*x + y*y + z*z);
-            if (dist <= 2.0) {
-              const cIdx = Math.min(voxelColors.length - 1, Math.max(0, Math.floor((1 - dist / 2.2) * voxelColors.length)));
-              const vMesh = new THREE.Mesh(
-                voxelGeo,
-                new THREE.MeshStandardMaterial({
-                  color: voxelColors[cIdx], emissive: voxelColors[cIdx],
-                  emissiveIntensity: 0.28, transparent: true, opacity: 0.88
-                })
-              );
-              vMesh.position.set(x * 0.3, y * 0.28, z * 0.3);
-              vMesh.userData = { type: 'anomaly' };
-              binContainer.add(vMesh);
-              pickables.push(vMesh);
-            }
-          }
-        }
-      }
-      anomalyGroup.add(binContainer);
-      scene.add(anomalyGroup);
-
-      // 4) Sensores según las marcas azules de la captura en Planta
-      const conesGroup = new THREE.Group();
-      const sensors = [
-        { id: 'A', labelES: 'Sensor A', labelEN: 'Sensor A', orientES: 'Vertical', orientEN: 'Vertical', pos: new THREE.Vector3(2.8, -1.2, -3.5), vertical: true },
-        { id: 'B', labelES: 'Sensor B', labelEN: 'Sensor B', orientES: 'Vertical', orientEN: 'Vertical', pos: new THREE.Vector3(3.4, -1.2, -2.5), vertical: true },
-        { id: 'C', labelES: 'Sensor C (Horizontal)', labelEN: 'Sensor C (Horizontal)', orientES: 'Horizontal (Eje Z)', orientEN: 'Horizontal (Z-axis)', pos: new THREE.Vector3(0.9, -0.9, -0.6), vertical: false },
-        { id: 'D', labelES: 'Sensor D', labelEN: 'Sensor D', orientES: 'Vertical', orientEN: 'Vertical', pos: new THREE.Vector3(1.5, -1.2, -3.5), vertical: true }
-      ];
-
-      const coneHeight = 5.5, coneRadius = 3.2;
-      const sensorRefs = {};
-      const sensorLabelData = [];
-
-      sensors.forEach(s => {
-        const sGroup = new THREE.Group();
-        sGroup.position.copy(s.pos);
-
-        // Cilindro más largo para el horizontal (Sensor C) alineado al eje Z
-        const cylLen = s.vertical ? 1.3 : 2.8;
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.14, 0.14, cylLen, 14),
-          new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.65 })
-        );
-        if (!s.vertical) body.rotation.x = Math.PI / 2;
-        body.userData = { type: 'sensor', sensor: s };
-        sGroup.add(body);
-        pickables.push(body);
-
-        const dot = new THREE.Mesh(
-          new THREE.SphereGeometry(0.22, 16, 16),
-          new THREE.MeshBasicMaterial({ color: 0x60a5fa })
-        );
-        dot.userData = { type: 'sensor', sensor: s };
-        sGroup.add(dot);
-        pickables.push(dot);
-
-        scene.add(sGroup);
-
-        const cGroup = new THREE.Group();
-        cGroup.position.copy(s.pos);
-        const coneGeo = new THREE.ConeGeometry(coneRadius, coneHeight, 36, 1, true);
-        coneGeo.rotateX(Math.PI);
-        coneGeo.translate(0, coneHeight / 2, 0);
-        const cone = new THREE.Mesh(
-          coneGeo,
-          new THREE.MeshBasicMaterial({
-            color: 0xa855f7, transparent: true, opacity: 0.14,
-            side: THREE.DoubleSide, depthWrite: false
-          })
-        );
-        cGroup.add(cone);
-
-        const ringGeo = new THREE.RingGeometry(coneRadius - 0.05, coneRadius, 48);
-        ringGeo.rotateX(-Math.PI / 2);
-        const ring = new THREE.Mesh(
-          ringGeo,
-          new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.4, side: THREE.DoubleSide })
-        );
-        ring.position.set(0, coneHeight, 0);
-        cGroup.add(ring);
-
-        conesGroup.add(cGroup);
-        sensorRefs[s.id] = { s, sGroup, cGroup };
-        sensorLabelData.push({ s });
-      });
-      scene.add(conesGroup);
-
-      // Lluvia de muones
-      const muonGroup = new THREE.Group();
-      muonGroup.visible = false;
-      const muons = [];
-      for (let i = 0; i < 65; i++) {
-        const mMat = new THREE.MeshBasicMaterial({ color: 0x67c7eb, transparent: true, opacity: 0.7 });
-        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), mMat);
-        mesh.rotation.z = 0.2; mesh.rotation.x = 0.1;
-        mesh.position.set((Math.random() - 0.5) * 16, Math.random() * 14, (Math.random() - 0.5) * 16);
-        muonGroup.add(mesh);
-        muons.push({ mesh, speed: 0.12 + Math.random() * 0.1, mat: mMat });
-      }
-      scene.add(muonGroup);
-
-      // Etiquetas 3D
-      const allLabels = [];
-      function createLabel(text, cls) {
-        const el = document.createElement('div');
-        el.className = 'label-3d ' + cls;
-        el.textContent = text;
-        labelsLayer.appendChild(el);
-        return el;
-      }
-      allLabels.push({
-        el: createLabel('bin 1', 'bin'),
-        getPos: () => new THREE.Vector3(binContainer.position.x, binContainer.position.y + 1.1, binContainer.position.z),
-        isVisible: () => showLabels && anomalyMode
-      });
-      tubeLabels.forEach(t => allLabels.push({
-        el: createLabel(t.text, 'tube'),
-        getPos: () => t.pos,
-        isVisible: () => showLabels && subsurfaceGroup.visible
-      }));
-      const sensorEls = sensorLabelData.map(({ s }) => {
-        const el = createLabel(s.labelES, 'sensor');
-        allLabels.push({
-          el,
-          getPos: () => new THREE.Vector3(s.pos.x + 0.35, s.pos.y + 0.4, s.pos.z),
-          isVisible: () => showLabels
-        });
-        return { el, s };
-      });
-
-      // Calibrador en vivo
-      const calibPanel = document.getElementById('calib-panel');
-      const calibTarget = document.getElementById('calib-target');
-      const cx = document.getElementById('c-x'), cy = document.getElementById('c-y'), cz = document.getElementById('c-z');
-      const vx = document.getElementById('c-val-x'), vy = document.getElementById('c-val-y'), vz = document.getElementById('c-val-z');
-
-      function loadCalibSliders() {
-        const t = calibTarget.value;
-        const p = t === 'bin' ? binContainer.position : sensorRefs[t].s.pos;
-        cx.value = p.x; cy.value = p.y; cz.value = p.z;
-        vx.textContent = p.x.toFixed(1); vy.textContent = p.y.toFixed(1); vz.textContent = p.z.toFixed(1);
-      }
-      function applyCalib() {
-        const t = calibTarget.value;
-        const x = parseFloat(cx.value), y = parseFloat(cy.value), z = parseFloat(cz.value);
-        vx.textContent = x.toFixed(1); vy.textContent = y.toFixed(1); vz.textContent = z.toFixed(1);
-        if (t === 'bin') {
-          binContainer.position.set(x, y, z);
-          binCenter.set(x, y, z);
-        } else {
-          const ref = sensorRefs[t];
-          ref.s.pos.set(x, y, z);
-          ref.sGroup.position.set(x, y, z);
-          ref.cGroup.position.set(x, y, z);
-        }
-        updateInfoCard();
-      }
-      calibTarget.onchange = loadCalibSliders;
-      cx.oninput = applyCalib; cy.oninput = applyCalib; cz.oninput = applyCalib;
-      document.getElementById('btn-calib').onclick = () => {
-        const isOpen = calibPanel.classList.toggle('open');
-        document.getElementById('btn-calib').classList.toggle('active', isOpen);
-        if (isOpen) loadCalibSliders();
-      };
-      document.getElementById('calib-copy').onclick = () => {
-        const out = {
-          A: sensorRefs.A.s.pos.toArray().map(n => +n.toFixed(2)),
-          B: sensorRefs.B.s.pos.toArray().map(n => +n.toFixed(2)),
-          C: sensorRefs.C.s.pos.toArray().map(n => +n.toFixed(2)),
-          D: sensorRefs.D.s.pos.toArray().map(n => +n.toFixed(2)),
-          bin: binContainer.position.toArray().map(n => +n.toFixed(2))
-        };
-        navigator.clipboard?.writeText(JSON.stringify(out));
-        document.getElementById('calib-copy').textContent = '¡Copiado!';
-        setTimeout(() => document.getElementById('calib-copy').textContent = 'Copiar coordenadas', 1500);
-      };
-
-      let lang = 'es', isPlaying = false, anomalyMode = true, showLabels = true;
-      let selectedItem = { type: 'anomaly' };
-
-      function updateInfoCard() {
-        const isES = lang === 'es';
-        const kicker = document.getElementById('info-kicker');
-        const title = document.getElementById('info-title');
-        const lm1 = document.getElementById('lbl-m1'), vm1 = document.getElementById('val-m1');
-        const lm2 = document.getElementById('lbl-m2'), vm2 = document.getElementById('val-m2');
-        const lm3 = document.getElementById('lbl-m3'), vm3 = document.getElementById('val-m3');
-        const lm4 = document.getElementById('lbl-m4');
-        const hint = document.getElementById('info-hint');
-
-        if (selectedItem.type === 'sensor') {
-          const s = selectedItem.sensor;
-          kicker.textContent = isES ? 'INSPECTOR DE SENSOR' : 'SENSOR INSPECTOR';
-          title.textContent = isES ? s.labelES : s.labelEN;
-          lm1.textContent = isES ? 'Orientación' : 'Orientation';
-          vm1.textContent = isES ? s.orientES : s.orientEN;
-          lm2.textContent = isES ? 'Campo visión' : 'Field of View';
-          vm2.textContent = '45°'; vm2.style.color = '#e6eef5';
-          lm3.textContent = isES ? 'Posición (X, Z)' : 'Position (X, Z)';
-          vm3.textContent = `${s.pos.x.toFixed(1)}, ${s.pos.z.toFixed(1)}`;
-          lm4.textContent = isES ? 'Superficie' : 'Surface';
-          hint.textContent = isES ? 'Clic en otro elemento para cambiar.' : 'Click another element to inspect.';
-        } else {
-          kicker.textContent = isES ? 'RECONSTRUCCIÓN 3D' : '3D RECONSTRUCTION';
-          title.textContent = anomalyMode
-            ? (isES ? 'Anomalía de agua (bin 1)' : 'Water Anomaly (bin 1)')
-            : (isES ? 'Línea base (sin agua)' : 'Baseline (No Water)');
-          lm1.textContent = isES ? 'Masa objetivo' : 'Target Mass';
-          vm1.textContent = anomalyMode ? '8.0 ton' : '0.0 ton';
-          lm2.textContent = isES ? 'Estado' : 'Status';
-          vm2.textContent = anomalyMode ? (isES ? 'Detectada' : 'Detected') : (isES ? 'Referencia' : 'Reference');
-          vm2.style.color = anomalyMode ? '#67c7eb' : '#9fb0c0';
-          lm3.textContent = isES ? 'Sensores' : 'Sensors';
-          vm3.textContent = isES ? '4 unidades' : '4 units';
-          lm4.textContent = isES ? 'Superficie' : 'Surface';
-          hint.textContent = isES ? 'Usa "Rayos X" o "Ajustar" para calibrar posiciones.' : 'Use "X-Ray" or "Adjust" to calibrate positions.';
-        }
-      }
-
-      function updateLang() {
-        const isES = lang === 'es';
-        document.getElementById('btn-es').classList.toggle('active', isES);
-        document.getElementById('btn-en').classList.toggle('active', !isES);
-        document.getElementById('txt-play').textContent = isPlaying ? (isES ? 'Pausa' : 'Pause') : 'Play';
-        document.getElementById('btn-anomaly').textContent = isES ? 'Anomalía (8T)' : 'Anomaly (8T)';
-        document.getElementById('btn-xray').textContent = isES ? 'Rayos X' : 'X-Ray';
-        document.getElementById('btn-calib').textContent = isES ? 'Ajustar' : 'Adjust';
-        document.getElementById('view-iso').textContent = isES ? 'General' : 'Overview';
-        document.getElementById('view-top').textContent = isES ? 'Planta' : 'Top';
-        document.getElementById('view-side').textContent = isES ? 'Perfil' : 'Side';
-        document.getElementById('txt-layers').textContent = isES ? 'Capas' : 'Layers';
-        document.getElementById('lbl-mesh').textContent = isES ? 'Superficie real (lucas.glb)' : 'Real Surface (lucas.glb)';
-        document.getElementById('lbl-opacity').textContent = isES ? 'Opacidad superficie' : 'Surface opacity';
-        document.getElementById('lbl-subsurface').textContent = isES ? 'Subsuelo (Tubos 1–5 + Zanja)' : 'Subsurface (Tubes 1–5 + Trench)';
-        document.getElementById('lbl-cones').textContent = isES ? 'Conos de visión 45°' : '45° View Cones';
-        document.getElementById('lbl-muons').textContent = isES ? 'Lluvia de muones' : 'Muon Rain';
-        document.getElementById('lbl-labels').textContent = isES ? 'Etiquetas 3D' : '3D Labels';
-        sensorEls.forEach(({ el, s }) => { el.textContent = isES ? s.labelES : s.labelEN; });
-        updateInfoCard();
-      }
-      updateLang();
-
-      function setView(k) {
-        const p = presets[k];
-        camera.position.copy(p.pos);
-        controls.target.copy(p.target);
-        controls.update();
-        ['iso', 'top', 'side'].forEach(key => document.getElementById('view-' + key).classList.toggle('active', key === k));
-      }
-
-      document.getElementById('btn-es').onclick = () => { lang = 'es'; updateLang(); };
-      document.getElementById('btn-en').onclick = () => { lang = 'en'; updateLang(); };
-      document.getElementById('btn-play').onclick = () => { isPlaying = !isPlaying; controls.autoRotate = isPlaying; updateLang(); };
-      document.getElementById('btn-reset').onclick = () => { selectedItem = { type: 'anomaly' }; setView('iso'); setSurfaceOpacity(100); updateInfoCard(); };
-
-      document.getElementById('btn-baseline').onclick = () => {
-        anomalyMode = false; anomalyGroup.visible = false;
-        document.getElementById('btn-baseline').classList.add('active');
-        document.getElementById('btn-anomaly').classList.remove('active');
-        selectedItem = { type: 'anomaly' }; updateInfoCard();
-      };
-      document.getElementById('btn-anomaly').onclick = () => {
-        anomalyMode = true; anomalyGroup.visible = true;
-        document.getElementById('btn-anomaly').classList.add('active');
-        document.getElementById('btn-baseline').classList.remove('active');
-        selectedItem = { type: 'anomaly' }; updateInfoCard();
-      };
-
-      document.getElementById('btn-xray').onclick = () => {
-        const cur = parseInt(document.getElementById('rng-opacity').value, 10);
-        setSurfaceOpacity(cur > 50 ? 35 : 100);
-      };
-      document.getElementById('rng-opacity').oninput = (e) => setSurfaceOpacity(parseInt(e.target.value, 10));
-
-      document.getElementById('view-iso').onclick = () => setView('iso');
-      document.getElementById('view-top').onclick = () => setView('top');
-      document.getElementById('view-side').onclick = () => setView('side');
-
-      const layersBtn = document.getElementById('btn-layers');
-      const layersMenu = document.getElementById('layers-menu');
-      layersBtn.onclick = (e) => {
-        e.stopPropagation();
-        layersBtn.classList.toggle('open', layersMenu.classList.toggle('open'));
-      };
-      document.addEventListener('click', (e) => {
-        if (!layersMenu.contains(e.target) && e.target !== layersBtn) {
-          layersMenu.classList.remove('open'); layersBtn.classList.remove('open');
-        }
-      });
-
-      document.getElementById('chk-mesh').onchange = (e) => {
-        meshGroup.visible = e.target.checked && parseInt(document.getElementById('rng-opacity').value, 10) > 0;
-      };
-      document.getElementById('chk-subsurface').onchange = (e) => subsurfaceGroup.visible = e.target.checked;
-      document.getElementById('chk-cones').onchange = (e) => conesGroup.visible = e.target.checked;
-      document.getElementById('chk-muons').onchange = (e) => muonGroup.visible = e.target.checked;
-      document.getElementById('chk-labels').onchange = (e) => showLabels = e.target.checked;
-
-      const raycaster = new THREE.Raycaster();
-      const mouse = new THREE.Vector2();
-      let downPos = { x: 0, y: 0 };
-      renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
-      renderer.domElement.addEventListener('pointerup', (e) => {
-        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-        const rect = renderer.domElement.getBoundingClientRect();
-        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(mouse, camera);
-        const hits = raycaster.intersectObjects(pickables, false);
-        const hit = hits.find(h => h.object.visible && (!h.object.parent || h.object.parent.visible));
-        if (hit) { selectedItem = hit.object.userData; updateInfoCard(); }
-      });
-
-      function animate() {
-        requestAnimationFrame(animate);
-        controls.update();
-        if (muonGroup.visible) {
-          muons.forEach(m => {
-            m.mesh.position.y -= m.speed;
-            m.mesh.position.x -= m.speed * 0.2;
-            m.mesh.position.z -= m.speed * 0.1;
-            const nearBin = anomalyMode && m.mesh.position.distanceTo(binCenter) < 1.8;
-            m.mat.color.setHex(nearBin ? 0xc084fc : 0x67c7eb);
-            m.mat.opacity = nearBin ? 0.45 : 0.72;
-            if (m.mesh.position.y < -3.5) {
-              m.mesh.position.set((Math.random() - 0.5) * 16, 10 + Math.random() * 4, (Math.random() - 0.5) * 16);
-            }
-          });
-        }
-        const w = getW(), h = getH();
-        allLabels.forEach(item => {
-          if (!item.isVisible()) { item.el.style.display = 'none'; return; }
-          const p = item.getPos().clone().project(camera);
-          if (p.z > 1) item.el.style.display = 'none';
-          else {
-            item.el.style.display = 'block';
-            item.el.style.left = ((p.x * 0.5 + 0.5) * w) + 'px';
-            item.el.style.top = ((-p.y * 0.5 + 0.5) * h) + 'px';
-          }
-        });
-        renderer.render(scene, camera);
-      }
-      animate();
-
-      window.addEventListener('resize', () => {
-        const w = getW(), h = getH();
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-      });
-    })();
-  </script>
-</body>
-</html>
+      // ============================================================
+      // ARQUITECTURA MODULAR: Configuración de escenarios
+      // (En la siguiente fase se agregan 'heapLeach', 'tailingsDam' y 'testYourCase')
+      // ============================================================
+      const SCENARIOS = {
+        demoFacility: {
+          glbUrl: 'https://lguerramv.github.io/Demo-3d-mesh/lucas.glb',
+          anomalyPos: [0, -1.2, 0.2],
+          surfaceY: -0.9, // Cota máxima para sensores verticales (nunca salen de la tierra)
+          subsurfacePos: [1.5, -1.6, 0.2],
+          tubes: [
+            { num: 5, x: -2.6 },
+            { num: 4, x: -1.3 },
+            { num: 3, x:  0.0 },
+            { num: 2, x:  1.3 },
+            { num: 1, x:  2.6 }
+          ],
+          sensors: [
+            {
+              id: 'A', labelES: 'Sensor A', labelEN: 'Sensor A',
+              orientES: 'Vertical', orientEN: 'Vertical',
+              basePos: [4.1, -2.5, 4.0], vertical: true,
+              axis: 'y', min: -3.2, max: -1.35 // Bajo la línea de la tierra
+            },
+            {
+              id: 'B', labelES: 'Sensor B', labelEN: 'Sensor B',
+              orientES: 'Vertical', orientEN: 'Vertical',
+              basePos: [6.0, -2.5, 2.7], vertical: true,
+              axis: 'y', min: -3.2, max: -1.35
+            },
+            {
+              id: 'C', labelES: 'Sensor C (Horizontal)', labelEN: 'Sensor C (Horizontal)',
+              orientES: 'Horizontal (90°)', orientEN: 'Horizontal (90°)',
+              basePos: [-3.4,
