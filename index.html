@@ -199,13 +199,22 @@
         demoFacility: {
           glbUrl: './lucas.glb',
           anomalyPos: [0, -1.2, 0.2],
+          // Bloque de subsuelo alineado a la lona negra + zanja a la derecha (sin invadir pasto/camioneta)
           subsurfacePos: [1.5, -1.6, 0.2],
-          subsurfaceRotY: Math.PI / 2, // Corre de arriba a abajo a lo largo de la lona negra
-          tubes: [{ num: 5, x: -2.6 }, { num: 4, x: -1.3 }, { num: 3, x: 0.0 }, { num: 2, x: 1.3 }, { num: 1, x: 2.6 }],
+          subsurfaceRotY: 0,
+          // Medidas y orden exacto de referencia: Tube 5 (Norte/arriba) -> Tube 1 (Sur/abajo)
+          tubes: [
+            { num: 5, z: -2.6 },
+            { num: 4, z: -1.3 },
+            { num: 3, z:  0.0 },
+            { num: 2, z:  1.3 },
+            { num: 1, z:  2.6 }
+          ],
           sensors: [
             { id: 'A', labelES: 'Sensor A', labelEN: 'Sensor A', orientES: 'Vertical', orientEN: 'Vertical', basePos: [4.1, -2.5, 4.0], vertical: true, axis: 'y', min: -3.2, max: -1.35 },
             { id: 'B', labelES: 'Sensor B', labelEN: 'Sensor B', orientES: 'Vertical', orientEN: 'Vertical', basePos: [6.0, -2.5, 2.7], vertical: true, axis: 'y', min: -3.2, max: -1.35 },
-            { id: 'C', labelES: 'Sensor C (Horizontal)', labelEN: 'Sensor C (Horizontal)', orientES: 'Horizontal (Tubo 3)', orientEN: 'Horizontal (Tube 3)', basePos: [1.5, -1.45, 0.2], vertical: false, axis: 'x', min: -3.1, max: 6.1 },
+            // Sensor C exactamente dentro del Tube 3 (z = 0.2 en mundo), deslizable en X
+            { id: 'C', labelES: 'Sensor C (Horizontal)', labelEN: 'Sensor C (Horizontal)', orientES: 'Horizontal (Tubo 3)', orientEN: 'Horizontal (Tube 3)', basePos: [0.0, -1.45, 0.2], vertical: false, axis: 'x', min: -3.1, max: 3.1 },
             { id: 'D', labelES: 'Sensor D', labelEN: 'Sensor D', orientES: 'Vertical', orientEN: 'Vertical', basePos: [0.4, -2.4, -0.8], vertical: true, axis: 'y', min: -3.2, max: -1.35 }
           ]
         }
@@ -265,19 +274,40 @@
         (xhr) => { if (xhr.total) loadingText.textContent = `Cargando lucas.glb… ${Math.round((xhr.loaded / xhr.total) * 100)}%`; },
         () => showError('No se pudo cargar ./lucas.glb')
       );
+
+      // Subsuelo respetando las proporciones originales: tubos a lo largo del eje X (oeste-este), zanja al este (derecha)
       const subsurfaceGroup = new THREE.Group();
       subsurfaceGroup.position.set(...cfg.subsurfacePos);
       subsurfaceGroup.rotation.y = cfg.subsurfaceRotY;
-      subsurfaceGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.8, 2.4, 9.8)), new THREE.LineBasicMaterial({ color: 0x67c7eb, transparent: true, opacity: 0.35 })));
+      subsurfaceGroup.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(9.8, 2.4, 6.8)),
+        new THREE.LineBasicMaterial({ color: 0x67c7eb, transparent: true, opacity: 0.35 })
+      ));
       const tubeLabels = [];
-      cfg.tubes.forEach(({ num, x }) => {
-        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 9.6, 16), new THREE.MeshStandardMaterial({ color: 0x9aa6b2, metalness: 0.5, roughness: 0.4 }));
-        pipe.rotation.x = Math.PI / 2; pipe.position.set(x, 0.15, 0); subsurfaceGroup.add(pipe);
-        tubeLabels.push({ text: 'Tube ' + num, localPos: new THREE.Vector3(x, 0.45, 5.1) });
+      cfg.tubes.forEach(({ num, z }) => {
+        const pipe = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 7.2, 16),
+          new THREE.MeshStandardMaterial({ color: 0x9aa6b2, metalness: 0.5, roughness: 0.4 })
+        );
+        pipe.rotation.z = Math.PI / 2;
+        pipe.position.set(-1.1, 0.15, z);
+        subsurfaceGroup.add(pipe);
+        tubeLabels.push({ text: 'Tube ' + num, localPos: new THREE.Vector3(-4.9, 0.45, z) });
       });
-      const trenchFloor = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.8), new THREE.MeshStandardMaterial({ color: 0x3b444e, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
-      trenchFloor.rotation.x = -Math.PI / 2; trenchFloor.position.set(0, -1.1, 3.6); subsurfaceGroup.add(trenchFloor);
+      // Zanja (rectángulo oscuro en el costado derecho)
+      const trenchFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 6.4),
+        new THREE.MeshStandardMaterial({ color: 0x1b222a, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+      );
+      trenchFloor.rotation.x = -Math.PI / 2;
+      trenchFloor.position.set(3.6, -1.05, 0);
+      subsurfaceGroup.add(trenchFloor);
+      subsurfaceGroup.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(2.2, 0.1, 6.4)),
+        new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.55 })
+      )).position.set(3.6, -1.05, 0);
       scene.add(subsurfaceGroup);
+
       const anomalyGroup = new THREE.Group(), binCenter = new THREE.Vector3(...cfg.anomalyPos), binContainer = new THREE.Group();
       binContainer.position.copy(binCenter);
       binContainer.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.6, 1.4, 1.6)), new THREE.LineBasicMaterial({ color: 0x4fd1f5, transparent: true, opacity: 0.9 })));
@@ -360,105 +390,4 @@
           document.getElementById('info-title').textContent = isES ? s.labelES : s.labelEN;
           document.getElementById('lbl-m1').textContent = isES ? 'Orientación' : 'Orientation';
           document.getElementById('val-m1').textContent = isES ? s.orientES : s.orientEN;
-          document.getElementById('lbl-m2').textContent = isES ? 'Campo visión' : 'Field of View';
-          document.getElementById('val-m2').textContent = '45°'; document.getElementById('val-m2').style.color = '#e6eef5';
-          document.getElementById('lbl-m3').textContent = isES ? 'Posición (X, Y, Z)' : 'Position (X, Y, Z)';
-          document.getElementById('val-m3').textContent = `${s.pos.x.toFixed(1)}, ${s.pos.y.toFixed(1)}, ${s.pos.z.toFixed(1)}`;
-          document.getElementById('lbl-m4').textContent = isES ? 'Superficie' : 'Surface';
-          document.getElementById('info-hint').textContent = isES ? 'Usa "Sensores" para deslizarlo en su tubo.' : 'Use "Sensors" to slide it along its tube.';
-        } else {
-          document.getElementById('info-kicker').textContent = isES ? 'RECONSTRUCCIÓN 3D' : '3D RECONSTRUCTION';
-          document.getElementById('info-title').textContent = anomalyMode ? (isES ? 'Anomalía de agua (bin 1)' : 'Water Anomaly (bin 1)') : (isES ? 'Línea base (sin agua)' : 'Baseline (No Water)');
-          document.getElementById('lbl-m1').textContent = isES ? 'Masa objetivo' : 'Target Mass';
-          document.getElementById('val-m1').textContent = anomalyMode ? '8.0 ton' : '0.0 ton';
-          document.getElementById('lbl-m2').textContent = isES ? 'Estado' : 'Status';
-          document.getElementById('val-m2').textContent = anomalyMode ? (isES ? 'Detectada' : 'Detected') : (isES ? 'Referencia' : 'Reference');
-          document.getElementById('val-m2').style.color = anomalyMode ? '#67c7eb' : '#9fb0c0';
-          document.getElementById('lbl-m3').textContent = isES ? 'Sensores' : 'Sensors';
-          document.getElementById('val-m3').textContent = isES ? '4 unidades' : '4 units';
-          document.getElementById('lbl-m4').textContent = isES ? 'Superficie' : 'Surface';
-          document.getElementById('info-hint').textContent = isES ? 'Haz clic en un sensor o anomalía para inspeccionar. Usa "Rayos X" o "Sensores".' : 'Click a sensor or anomaly to inspect. Use "X-Ray" or "Sensors".';
-        }
-      }
-      function updateLang() {
-        const isES = lang === 'es';
-        document.getElementById('btn-es').classList.toggle('active', isES); document.getElementById('btn-en').classList.toggle('active', !isES);
-        document.getElementById('txt-play').textContent = isPlaying ? (isES ? 'Pausa' : 'Pause') : 'Play';
-        document.getElementById('btn-anomaly').textContent = isES ? 'Anomalía (8T)' : 'Anomaly (8T)';
-        document.getElementById('btn-xray').textContent = isES ? 'Rayos X' : 'X-Ray';
-        document.getElementById('btn-sensors').textContent = isES ? 'Sensores' : 'Sensors';
-        document.getElementById('sp-title').textContent = isES ? 'Deslizar sensores en tubo' : 'Slide sensors in tube';
-        document.getElementById('sp-note').textContent = isES ? 'Los sensores verticales se mantienen siempre bajo la línea de la tierra.' : 'Vertical sensors always stay below the ground line.';
-        document.getElementById('sp-reset').textContent = isES ? 'Restaurar posiciones' : 'Reset positions';
-        document.getElementById('view-iso').textContent = isES ? 'General' : 'Overview';
-        document.getElementById('view-top').textContent = isES ? 'Planta' : 'Top';
-        document.getElementById('view-side').textContent = isES ? 'Perfil' : 'Side';
-        document.getElementById('txt-layers').textContent = isES ? 'Capas' : 'Layers';
-        document.getElementById('lbl-mesh').textContent = isES ? 'Superficie real (lucas.glb)' : 'Real Surface (lucas.glb)';
-        document.getElementById('lbl-opacity').textContent = isES ? 'Opacidad superficie' : 'Surface opacity';
-        document.getElementById('lbl-subsurface').textContent = isES ? 'Subsuelo (Tubos 5–1 + Zanja)' : 'Subsurface (Tubes 5–1 + Trench)';
-        document.getElementById('lbl-cones').textContent = isES ? 'Conos de visión 45°' : '45° View Cones';
-        document.getElementById('lbl-muons').textContent = isES ? 'Lluvia de muones' : 'Muon Rain';
-        document.getElementById('lbl-labels').textContent = isES ? 'Etiquetas 3D' : '3D Labels';
-        sensorEls.forEach(({ el, s }) => { el.textContent = isES ? s.labelES : s.labelEN; });
-        Object.values(sliderInputs).forEach(({ nameSpan, s }) => { nameSpan.textContent = isES ? s.labelES : s.labelEN; });
-        updateInfoCard();
-      }
-      updateLang();
-      function setView(k) { const p = presets[k]; camera.position.copy(p.pos); controls.target.copy(p.target); controls.update(); ['iso', 'top', 'side'].forEach(key => document.getElementById('view-' + key).classList.toggle('active', key === k)); }
-      document.getElementById('btn-es').onclick = () => { lang = 'es'; updateLang(); };
-      document.getElementById('btn-en').onclick = () => { lang = 'en'; updateLang(); };
-      document.getElementById('btn-play').onclick = () => { isPlaying = !isPlaying; controls.autoRotate = isPlaying; updateLang(); };
-      document.getElementById('btn-reset').onclick = () => { selectedItem = { type: 'anomaly' }; setView('iso'); setSurfaceOpacity(100); resetSensors(); };
-      document.getElementById('btn-baseline').onclick = () => { anomalyMode = false; anomalyGroup.visible = false; document.getElementById('btn-baseline').classList.add('active'); document.getElementById('btn-anomaly').classList.remove('active'); selectedItem = { type: 'anomaly' }; updateInfoCard(); };
-      document.getElementById('btn-anomaly').onclick = () => { anomalyMode = true; anomalyGroup.visible = true; document.getElementById('btn-anomaly').classList.add('active'); document.getElementById('btn-baseline').classList.remove('active'); selectedItem = { type: 'anomaly' }; updateInfoCard(); };
-      document.getElementById('btn-xray').onclick = () => { const cur = parseInt(document.getElementById('rng-opacity').value, 10); setSurfaceOpacity(cur > 50 ? 35 : 100); };
-      document.getElementById('rng-opacity').oninput = (e) => setSurfaceOpacity(parseInt(e.target.value, 10));
-      const sensorPanel = document.getElementById('sensor-panel');
-      document.getElementById('btn-sensors').onclick = () => { const open = sensorPanel.classList.toggle('open'); document.getElementById('btn-sensors').classList.toggle('active', open); };
-      document.getElementById('view-iso').onclick = () => setView('iso');
-      document.getElementById('view-top').onclick = () => setView('top');
-      document.getElementById('view-side').onclick = () => setView('side');
-      const layersBtn = document.getElementById('btn-layers'), layersMenu = document.getElementById('layers-menu');
-      layersBtn.onclick = (e) => { e.stopPropagation(); layersBtn.classList.toggle('open', layersMenu.classList.toggle('open')); };
-      document.addEventListener('click', (e) => { if (!layersMenu.contains(e.target) && e.target !== layersBtn) { layersMenu.classList.remove('open'); layersBtn.classList.remove('open'); } });
-      document.getElementById('chk-mesh').onchange = (e) => { meshGroup.visible = e.target.checked && parseInt(document.getElementById('rng-opacity').value, 10) > 0; };
-      document.getElementById('chk-subsurface').onchange = (e) => subsurfaceGroup.visible = e.target.checked;
-      document.getElementById('chk-cones').onchange = (e) => conesGroup.visible = e.target.checked;
-      document.getElementById('chk-muons').onchange = (e) => muonGroup.visible = e.target.checked;
-      document.getElementById('chk-labels').onchange = (e) => showLabels = e.target.checked;
-      const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(); let downPos = { x: 0, y: 0 };
-      renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
-      renderer.domElement.addEventListener('pointerup', (e) => {
-        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-        const rect = renderer.domElement.getBoundingClientRect();
-        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(mouse, camera);
-        const hit = raycaster.intersectObjects(pickables, false).find(h => h.object.visible && (!h.object.parent || h.object.parent.visible));
-        if (hit) { selectedItem = hit.object.userData; updateInfoCard(); }
-      });
-      function animate() {
-        requestAnimationFrame(animate); controls.update();
-        if (muonGroup.visible) {
-          muons.forEach(m => {
-            m.mesh.position.y -= m.speed; m.mesh.position.x -= m.speed * 0.2; m.mesh.position.z -= m.speed * 0.1;
-            const nearBin = anomalyMode && m.mesh.position.distanceTo(binCenter) < 1.8;
-            m.mat.color.setHex(nearBin ? 0xc084fc : 0x67c7eb); m.mat.opacity = nearBin ? 0.45 : 0.72;
-            if (m.mesh.position.y < -3.5) m.mesh.position.set((Math.random() - 0.5) * 16, 10 + Math.random() * 4, (Math.random() - 0.5) * 16);
-          });
-        }
-        const w = getW(), h = getH();
-        allLabels.forEach(item => {
-          if (!item.isVisible()) { item.el.style.display = 'none'; return; }
-          const p = item.getPos().clone().project(camera);
-          if (p.z > 1) item.el.style.display = 'none';
-          else { item.el.style.display = 'block'; item.el.style.left = ((p.x * 0.5 + 0.5) * w) + 'px'; item.el.style.top = ((-p.y * 0.5 + 0.5) * h) + 'px'; }
-        });
-        renderer.render(scene, camera);
-      }
-      animate();
-      window.addEventListener('resize', () => { const w = getW(), h = getH(); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); });
-    })();
-  </script>
-</body>
-</html>
+          document.get
