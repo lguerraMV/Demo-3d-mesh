@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Facility 3D — Engineering View</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #10151c;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #e6eef5;
+      user-select: none;
+    }
+    #canvas-container { width: 100vw; height: 100vh; position: relative; }
+
+    #loading-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: #10151c;
+      z-index: 50;
+      gap: 10px;
+      font-size: 13px;
+      color: #9fb0c0;
+    }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid rgba(103,199,235,0.2);
+      border-top-color: #67c7eb;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #error-box {
+      display: none;
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(30, 36, 44, 0.95);
+      border: 1px solid #e8483a;
+      color: #ffd5d1;
+      padding: 16px 20px; border-radius: 10px;
+      font-size: 13px; max-width: 85%; z-index: 99;
+      text-align: center;
+    }
+
+    /* Tarjeta superior izquierda */
+    .info-card {
+      position: absolute;
+      top: 16px; left: 16px;
+      background: rgba(16, 21, 28, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 12px 14px;
+      z-index: 10;
+      min-width: 220px;
+      max-width: 270px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .info-kicker {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: #67c7eb; margin-bottom: 4px;
+    }
+    .info-title { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+    .info-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 8px;
+    }
+    .info-item label {
+      display: block; font-size: 9.5px; color: #8fa0b0;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .info-item span { font-size: 12px; font-weight: 600; color: #e6eef5; font-variant-numeric: tabular-nums; }
+    .info-hint {
+      margin-top: 8px; font-size: 10px; color: #7d8f9f;
+      border-top: 1px solid rgba(255,255,255,0.06); padding-top: 6px;
+    }
+
+    /* Barra superior derecha */
+    .top-bar {
+      position: absolute; top: 16px; right: 16px;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(16, 21, 28, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px; padding: 5px 10px; z-index: 10;
+    }
+    .lang-toggle {
+      display: flex; align-items: center; gap: 3px;
+      font-size: 11.5px; font-weight: 600;
+      border-right: 1px solid rgba(255,255,255,0.14);
+      padding-right: 8px; margin-right: 2px;
+    }
+    .lang-btn {
+      background: none; border: none; color: #7e8b99;
+      cursor: pointer; padding: 2px 4px; font-size: 11.5px; font-weight: 600;
+    }
+    .lang-btn.active { color: #67c7eb; }
+    .icon-btn {
+      background: none; border: none; color: #d8e2ec;
+      cursor: pointer; font-size: 11.5px; font-weight: 500;
+      display: flex; align-items: center; gap: 4px;
+      padding: 4px 8px; border-radius: 999px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .icon-btn:hover { background: rgba(103, 199, 235, 0.16); color: #67c7eb; }
+
+    .demo-badge {
+      position: absolute; bottom: 18px; left: 16px;
+      font-size: 10px; letter-spacing: 0.08em; color: #8fa0b0;
+      background: rgba(16, 21, 28, 0.72);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 5px 9px; z-index: 10; pointer-events: none;
+    }
+
+    /* Barra inferior */
+    .control-bar {
+      position: absolute; bottom: 16px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(16, 21, 28, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px; padding: 6px 8px; z-index: 20;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      max-width: 96vw; flex-wrap: wrap; justify-content: center;
+    }
+    .seg-group { display: flex; background: rgba(255,255,255,0.06); border-radius: 9px; padding: 2px; gap: 2px; }
+    .seg-btn {
+      background: transparent; border: none; color: #9fb0c0;
+      font-size: 11.5px; font-weight: 600; padding: 6px 11px;
+      border-radius: 7px; cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+    }
+    .seg-btn:hover { color: #fff; }
+    .seg-btn.active { background: #67c7eb; color: #0b1522; }
+    .divider { width: 1px; height: 20px; background: rgba(255,255,255,0.12); }
+
+    .layers-wrap { position: relative; }
+    .layers-btn {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #e6eef5; font-size: 11.5px; font-weight: 600;
+      padding: 6px 12px; border-radius: 9px; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .layers-btn:hover, .layers-btn.open {
+      background: rgba(103, 199, 235, 0.18);
+      border-color: rgba(103, 199, 235, 0.45); color: #67c7eb;
+    }
+    .layers-menu {
+      display: none; position: absolute; bottom: calc(100% + 10px); right: 0;
+      background: rgba(16, 21, 28, 0.95); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+      padding: 10px 12px; min-width: 195px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      flex-direction: column; gap: 8px; z-index: 30;
+    }
+    .layers-menu.open { display: flex; }
+    .layer-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: #d8e2ec; cursor: pointer; padding: 2px 0;
+    }
+    .layer-item input { accent-color: #67c7eb; width: 14px; height: 14px; cursor: pointer; }
+
+    .label-3d {
+      position: absolute; transform: translate(-50%, -50%);
+      font-size: 11px; font-weight: 600; color: #e8eef4;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+      pointer-events: none; white-space: nowrap; z-index: 5;
+    }
+    .label-3d.bin { color: #67c7eb; font-size: 12px; }
+    .label-3d.sensor {
+      background: rgba(16, 21, 28, 0.82);
+      border: 1px solid rgba(232,72,58,0.75);
+      padding: 2px 6px; border-radius: 4px; font-size: 10px; color: #fff;
+    }
+
+    @media (max-width: 680px) {
+      .info-card, .demo-badge, .divider { display: none; }
+      .control-bar { bottom: 10px; padding: 6px; gap: 6px; }
+      .seg-btn { padding: 5px 8px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <div id="loading-text">Cargando modelo 3D real (lucas.glb)…</div>
+    </div>
+    <div id="error-box"></div>
+
+    <!-- Tarjeta técnica / Inspector -->
+    <div class="info-card">
+      <div class="info-kicker" id="info-kicker">RECONSTRUCCIÓN 3D</div>
+      <div class="info-title" id="info-title">Anomalía de agua (bin 1)</div>
+      <div class="info-grid">
+        <div class="info-item">
+          <label id="lbl-m1">Masa objetivo</label>
+          <span id="val-m1">8.0 ton</span>
+        </div>
+        <div class="info-item">
+          <label id="lbl-m2">Estado</label>
+          <span id="val-m2" style="color:#67c7eb;">Detectada</span>
+        </div>
+        <div class="info-item">
+          <label id="lbl-m3">Sensores</label>
+          <span id="val-m3">4 unidades</span>
+        </div>
+        <div class="info-item">
+          <label id="lbl-m4">Cobertura</label>
+          <span id="val-m4">Cono 45°</span>
+        </div>
+      </div>
+      <div class="info-hint" id="info-hint">Haz clic en un sensor o en la anomalía para inspeccionar.</div>
+    </div>
+
+    <!-- Barra superior derecha -->
+    <div class="top-bar">
+      <div class="lang-toggle">
+        <button class="lang-btn active" id="btn-es">ES</button>
+        <span style="color:#556270">|</span>
+        <button class="lang-btn" id="btn-en">EN</button>
+      </div>
+      <button class="icon-btn" id="btn-play">⏸ <span id="txt-play">Pausa</span></button>
+      <button class="icon-btn" id="btn-reset">↺ <span id="txt-reset">Reset</span></button>
+    </div>
+
+    <div class="demo-badge">DEMO FACILITY • MUON TOMOGRAPHY</div>
+
+    <!-- Barra inferior -->
+    <div class="control-bar">
+      <div class="seg-group">
+        <button class="seg-btn" id="btn-baseline">Baseline</button>
+        <button class="seg-btn active" id="btn-anomaly">Anomalía (8T)</button>
+      </div>
+      <div class="divider"></div>
+      <div class="seg-group">
+        <button class="seg-btn active" id="view-iso">General</button>
+        <button class="seg-btn" id="view-top">Planta</button>
+        <button class="seg-btn" id="view-side">Perfil</button>
+      </div>
+      <div class="divider"></div>
+      <div class="layers-wrap">
+        <button class="layers-btn" id="btn-layers">☰ <span id="txt-layers">Capas</span></button>
+        <div class="layers-menu" id="layers-menu">
+          <label class="layer-item">
+            <input type="checkbox" id="chk-mesh" checked />
+            <span id="lbl-mesh">Malla real (Fotogrametría)</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" id="chk-cones" checked />
+            <span id="lbl-cones">Conos de visión 45°</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" id="chk-muons" />
+            <span id="lbl-muons">Lluvia de muones</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" id="chk-labels" checked />
+            <span id="lbl-labels">Etiquetas 3D</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div id="labels-layer"></div>
+  </div>
+
+  <!-- Three.js r128 + OrbitControls + GLTFLoader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <script>
+    (function () {
+      const GLB_URL = 'https://lguerraMV.github.io/Demo-3d-mesh/lucas.glb';
+      const loadingOverlay = document.getElementById('loading-overlay');
+      const loadingText = document.getElementById('loading-text');
+      const errBox = document.getElementById('error-box');
+
+      function showError(msg) {
+        loadingOverlay.style.display = 'none';
+        errBox.style.display = 'block';
+        errBox.textContent = msg;
+      }
+
+      if (typeof THREE === 'undefined' || typeof THREE.GLTFLoader === 'undefined') {
+        showError('No se pudo cargar Three.js o GLTFLoader. Recarga la página.');
+        return;
+      }
+
+      const container = document.getElementById('canvas-container');
+      const labelsLayer = document.getElementById('labels-layer');
+      const getW = () => Math.max(container.clientWidth || window.innerWidth, 1);
+      const getH = () => Math.max(container.clientHeight || window.innerHeight, 1);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x10151c);
+
+      const camera = new THREE.PerspectiveCamera(40, getW() / getH(), 0.1, 500);
+      const presets = {
+        iso:  { pos: new THREE.Vector3(16, 12, 18), target: new THREE.Vector3(0, 0, 0) },
+        top:  { pos: new THREE.Vector3(0, 26, 0.01), target: new THREE.Vector3(0, 0, 0) },
+        side: { pos: new THREE.Vector3(24, 3, 0), target: new THREE.Vector3(0, 0, 0) }
+      };
+      camera.position.copy(presets.iso.pos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(getW(), getH());
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.insertBefore(renderer.domElement, container.firstChild);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.copy(presets.iso.target);
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 0.4;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(15, 25, 15);
+      scene.add(dirLight);
+
+      // Grupo para la malla fotogramétrica real
+      const meshGroup = new THREE.Group();
+      scene.add(meshGroup);
+
+      const loader = new THREE.GLTFLoader();
+      loader.load(
+        GLB_URL,
+        (gltf) => {
+          const model = gltf.scene;
+          // Auto-centrar y escalar a ~20 unidades de largo para encuadrar perfecto
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = 20 / maxDim;
+          model.scale.setScalar(scale);
+          model.position.sub(center.multiplyScalar(scale));
+
+          meshGroup.add(model);
+          loadingOverlay.style.display = 'none';
+        },
+        (xhr) => {
+          if (xhr.total) {
+            const pct = Math.round((xhr.loaded / xhr.total) * 100);
+            loadingText.textContent = `Cargando lucas.glb… ${pct}%`;
+          }
+        },
+        (err) => {
+          console.error(err);
+          showError('No se pudo cargar lucas.glb. Asegúrate de haber hecho Commit changes y activado GitHub Pages en Demo-3d-mesh.');
+        }
+      );
+
+      // Anomalía de agua (bin 1) — posición inicial editable según tu malla
+      const anomalyGroup = new THREE.Group();
+      const binCenter = new THREE.Vector3(-1.5, 1.1, 0.5);
+      const binBox = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(2.2, 2.0, 2.2)),
+        new THREE.LineBasicMaterial({ color: 0x4fd1f5, transparent: true, opacity: 0.9 })
+      );
+      binBox.position.copy(binCenter);
+      anomalyGroup.add(binBox);
+
+      const pickables = [];
+      const voxelColors = [0x6a1b9a, 0x9c27b0, 0xd81b60, 0xf4511e, 0xffa726, 0xffca28];
+      const voxelGeo = new THREE.BoxGeometry(0.4, 0.4, 0.4);
+      for (let x = -2; x <= 2; x++) {
+        for (let y = -2; y <= 2; y++) {
+          for (let z = -2; z <= 2; z++) {
+            const dist = Math.sqrt(x*x + y*y + z*z);
+            if (dist <= 2.1) {
+              const cIdx = Math.min(voxelColors.length - 1, Math.max(0, Math.floor((1 - dist / 2.2) * voxelColors.length)));
+              const vMesh = new THREE.Mesh(
+                voxelGeo,
+                new THREE.MeshStandardMaterial({
+                  color: voxelColors[cIdx], emissive: voxelColors[cIdx],
+                  emissiveIntensity: 0.25, transparent: true, opacity: 0.88
+                })
+              );
+              vMesh.position.set(binCenter.x + x * 0.4, binCenter.y + y * 0.36, binCenter.z + z * 0.4);
+              vMesh.userData = { type: 'anomaly' };
+              anomalyGroup.add(vMesh);
+              pickables.push(vMesh);
+            }
+          }
+        }
+      }
+      scene.add(anomalyGroup);
+
+      // Sensores y conos de 45°
+      const conesGroup = new THREE.Group();
+      const sensors = [
+        { id: 'A', labelES: 'Sensor A', labelEN: 'Sensor A', orientES: 'Vertical', orientEN: 'Vertical', pos: new THREE.Vector3(-3.0, -0.4, 3.2), vertical: true },
+        { id: 'B', labelES: 'Sensor B', labelEN: 'Sensor B', orientES: 'Vertical', orientEN: 'Vertical', pos: new THREE.Vector3(-1.0, -0.4, 4.4), vertical: true },
+        { id: 'C', labelES: 'Sensor C (Horizontal)', labelEN: 'Sensor C (Horizontal)', orientES: 'Horizontal', orientEN: 'Horizontal', pos: new THREE.Vector3(0.5, -0.2, 0.4), vertical: false },
+        { id: 'D', labelES: 'Sensor D (Pozo lejano)', labelEN: 'Sensor D (Far Borehole)', orientES: 'Vertical (Pozo)', orientEN: 'Vertical (Borehole)', pos: new THREE.Vector3(4.0, -0.4, 1.5), vertical: true }
+      ];
+
+      const coneHeight = 6.2, coneRadius = 3.8;
+      const sensorLabelData = [];
+      sensors.forEach(s => {
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.12, 1.6, 14),
+          new THREE.MeshStandardMaterial({ color: 0xe8483a, emissive: 0xaa2018, emissiveIntensity: 0.5 })
+        );
+        if (!s.vertical) body.rotation.x = Math.PI / 2;
+        body.position.copy(s.pos);
+        body.userData = { type: 'sensor', sensor: s };
+        scene.add(body);
+        pickables.push(body);
+
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xff5a4a })
+        );
+        dot.position.copy(s.pos);
+        dot.userData = { type: 'sensor', sensor: s };
+        scene.add(dot);
+        pickables.push(dot);
+
+        const coneGeo = new THREE.ConeGeometry(coneRadius, coneHeight, 36, 1, true);
+        coneGeo.rotateX(Math.PI);
+        coneGeo.translate(0, coneHeight / 2, 0);
+        const cone = new THREE.Mesh(
+          coneGeo,
+          new THREE.MeshBasicMaterial({
+            color: 0xa855f7, transparent: true, opacity: 0.14,
+            side: THREE.DoubleSide, depthWrite: false
+          })
+        );
+        cone.position.copy(s.pos);
+        conesGroup.add(cone);
+
+        const ringGeo = new THREE.RingGeometry(coneRadius - 0.05, coneRadius, 48);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ring = new THREE.Mesh(
+          ringGeo,
+          new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+        );
+        ring.position.set(s.pos.x, s.pos.y + coneHeight, s.pos.z);
+        conesGroup.add(ring);
+
+        sensorLabelData.push({ s });
+      });
+      scene.add(conesGroup);
+
+      // Lluvia de muones
+      const muonGroup = new THREE.Group();
+      muonGroup.visible = false;
+      const muons = [];
+      for (let i = 0; i < 65; i++) {
+        const mMat = new THREE.MeshBasicMaterial({ color: 0x67c7eb, transparent: true, opacity: 0.7 });
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), mMat);
+        mesh.rotation.z = 0.2; mesh.rotation.x = 0.1;
+        mesh.position.set((Math.random() - 0.5) * 16, Math.random() * 14, (Math.random() - 0.5) * 16);
+        muonGroup.add(mesh);
+        muons.push({ mesh, speed: 0.12 + Math.random() * 0.1, mat: mMat });
+      }
+      scene.add(muonGroup);
+
+      // Etiquetas 3D
+      const allLabels = [];
+      function createLabel(text, cls) {
+        const el = document.createElement('div');
+        el.className = 'label-3d ' + cls;
+        el.textContent = text;
+        labelsLayer.appendChild(el);
+        return el;
+      }
+      allLabels.push({
+        el: createLabel('bin 1', 'bin'),
+        getPos: () => new THREE.Vector3(binCenter.x, binCenter.y + 1.4, binCenter.z),
+        isVisible: () => showLabels && anomalyMode
+      });
+      const sensorEls = sensorLabelData.map(({ s }) => {
+        const el = createLabel(s.labelES, 'sensor');
+        allLabels.push({
+          el,
+          getPos: () => new THREE.Vector3(s.pos.x + 0.4, s.pos.y - 0.2, s.pos.z),
+          isVisible: () => showLabels
+        });
+        return { el, s };
+      });
+
+      let lang = 'es', isPlaying = true, anomalyMode = true, showLabels = true;
+      let selectedItem = { type: 'anomaly' };
+
+      function updateInfoCard() {
+        const isES = lang === 'es';
+        const kicker = document.getElementById('info-kicker');
+        const title = document.getElementById('info-title');
+        const lm1 = document.getElementById('lbl-m1'), vm1 = document.getElementById('val-m1');
+        const lm2 = document.getElementById('lbl-m2'), vm2 = document.getElementById('val-m2');
+        const lm3 = document.getElementById('lbl-m3'), vm3 = document.getElementById('val-m3');
+        const lm4 = document.getElementById('lbl-m4'), vm4 = document.getElementById('val-m4');
+        const hint = document.getElementById('info-hint');
+
+        if (selectedItem.type === 'sensor') {
+          const s = selectedItem.sensor;
+          kicker.textContent = isES ? 'INSPECTOR DE SENSOR' : 'SENSOR INSPECTOR';
+          title.textContent = isES ? s.labelES : s.labelEN;
+          lm1.textContent = isES ? 'Orientación' : 'Orientation';
+          vm1.textContent = isES ? s.orientES : s.orientEN;
+          lm2.textContent = isES ? 'Campo visión' : 'Field of View';
+          vm2.textContent = '45°'; vm2.style.color = '#e6eef5';
+          lm3.textContent = isES ? 'Posición (X, Z)' : 'Position (X, Z)';
+          vm3.textContent = `${s.pos.x.toFixed(1)}, ${s.pos.z.toFixed(1)}`;
+          lm4.textContent = isES ? 'Estado' : 'Status';
+          vm4.textContent = isES ? 'Activo' : 'Active';
+          hint.textContent = isES ? 'Clic en otro elemento para cambiar.' : 'Click another element to inspect.';
+        } else {
+          kicker.textContent = isES ? 'RECONSTRUCCIÓN 3D' : '3D RECONSTRUCTION';
+          title.textContent = anomalyMode
+            ? (isES ? 'Anomalía de agua (bin 1)' : 'Water Anomaly (bin 1)')
+            : (isES ? 'Línea base (sin agua)' : 'Baseline (No Water)');
+          lm1.textContent = isES ? 'Masa objetivo' : 'Target Mass';
+          vm1.textContent = anomalyMode ? '8.0 ton' : '0.0 ton';
+          lm2.textContent = isES ? 'Estado' : 'Status';
+          vm2.textContent = anomalyMode ? (isES ? 'Detectada' : 'Detected') : (isES ? 'Referencia' : 'Reference');
+          vm2.style.color = anomalyMode ? '#67c7eb' : '#9fb0c0';
+          lm3.textContent = isES ? 'Sensores' : 'Sensors';
+          vm3.textContent = isES ? '4 unidades' : '4 units';
+          lm4.textContent = isES ? 'Cobertura' : 'Coverage';
+          vm4.textContent = isES ? 'Cono 45°' : '45° Cone';
+          hint.textContent = isES ? 'Haz clic en un sensor o anomalía para inspeccionar.' : 'Click a sensor or anomaly to inspect.';
+        }
+      }
+
+      function updateLang() {
+        const isES = lang === 'es';
+        document.getElementById('btn-es').classList.toggle('active', isES);
+        document.getElementById('btn-en').classList.toggle('active', !isES);
+        document.getElementById('txt-play').textContent = isPlaying ? (isES ? 'Pausa' : 'Pause') : 'Play';
+        document.getElementById('btn-anomaly').textContent = isES ? 'Anomalía (8T)' : 'Anomaly (8T)';
+        document.getElementById('view-iso').textContent = isES ? 'General' : 'Overview';
+        document.getElementById('view-top').textContent = isES ? 'Planta' : 'Top';
+        document.getElementById('view-side').textContent = isES ? 'Perfil' : 'Side';
+        document.getElementById('txt-layers').textContent = isES ? 'Capas' : 'Layers';
+        document.getElementById('lbl-mesh').textContent = isES ? 'Malla real (Fotogrametría)' : 'Real Mesh (Photogrammetry)';
+        document.getElementById('lbl-cones').textContent = isES ? 'Conos de visión 45°' : '45° View Cones';
+        document.getElementById('lbl-muons').textContent = isES ? 'Lluvia de muones' : 'Muon Rain';
+        document.getElementById('lbl-labels').textContent = isES ? 'Etiquetas 3D' : '3D Labels';
+        sensorEls.forEach(({ el, s }) => { el.textContent = isES ? s.labelES : s.labelEN; });
+        updateInfoCard();
+      }
+
+      function setView(k) {
+        const p = presets[k];
+        camera.position.copy(p.pos);
+        controls.target.copy(p.target);
+        controls.update();
+        ['iso', 'top', 'side'].forEach(key => document.getElementById('view-' + key).classList.toggle('active', key === k));
+      }
+
+      document.getElementById('btn-es').onclick = () => { lang = 'es'; updateLang(); };
+      document.getElementById('btn-en').onclick = () => { lang = 'en'; updateLang(); };
+      document.getElementById('btn-play').onclick = () => { isPlaying = !isPlaying; controls.autoRotate = isPlaying; updateLang(); };
+      document.getElementById('btn-reset').onclick = () => { selectedItem = { type: 'anomaly' }; setView('iso'); updateInfoCard(); };
+
+      document.getElementById('btn-baseline').onclick = () => {
+        anomalyMode = false; anomalyGroup.visible = false;
+        document.getElementById('btn-baseline').classList.add('active');
+        document.getElementById('btn-anomaly').classList.remove('active');
+        selectedItem = { type: 'anomaly' }; updateInfoCard();
+      };
+      document.getElementById('btn-anomaly').onclick = () => {
+        anomalyMode = true; anomalyGroup.visible = true;
+        document.getElementById('btn-anomaly').classList.add('active');
+        document.getElementById('btn-baseline').classList.remove('active');
+        selectedItem = { type: 'anomaly' }; updateInfoCard();
+      };
+
+      document.getElementById('view-iso').onclick = () => setView('iso');
+      document.getElementById('view-top').onclick = () => setView('top');
+      document.getElementById('view-side').onclick = () => setView('side');
+
+      const layersBtn = document.getElementById('btn-layers');
+      const layersMenu = document.getElementById('layers-menu');
+      layersBtn.onclick = (e) => {
+        e.stopPropagation();
+        layersBtn.classList.toggle('open', layersMenu.classList.toggle('open'));
+      };
+      document.addEventListener('click', (e) => {
+        if (!layersMenu.contains(e.target) && e.target !== layersBtn) {
+          layersMenu.classList.remove('open'); layersBtn.classList.remove('open');
+        }
+      });
+
+      document.getElementById('chk-mesh').onchange = (e) => meshGroup.visible = e.target.checked;
+      document.getElementById('chk-cones').onchange = (e) => conesGroup.visible = e.target.checked;
+      document.getElementById('chk-muons').onchange = (e) => muonGroup.visible = e.target.checked;
+      document.getElementById('chk-labels').onchange = (e) => showLabels = e.target.checked;
+
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+      renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(pickables, false);
+        const hit = hits.find(h => h.object.visible && (!h.object.parent || h.object.parent.visible));
+        if (hit) { selectedItem = hit.object.userData; updateInfoCard(); }
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        if (isPlaying && muonGroup.visible) {
+          muons.forEach(m => {
+            m.mesh.position.y -= m.speed;
+            m.mesh.position.x -= m.speed * 0.2;
+            m.mesh.position.z -= m.speed * 0.1;
+            const nearBin = anomalyMode && m.mesh.position.distanceTo(binCenter) < 2.0;
+            m.mat.color.setHex(nearBin ? 0xc084fc : 0x67c7eb);
+            m.mat.opacity = nearBin ? 0.45 : 0.72;
+            if (m.mesh.position.y < -3.0) {
+              m.mesh.position.set((Math.random() - 0.5) * 16, 10 + Math.random() * 4, (Math.random() - 0.5) * 16);
+            }
+          });
+        }
+        const w = getW(), h = getH();
+        allLabels.forEach(item => {
+          if (!item.isVisible()) { item.el.style.display = 'none'; return; }
+          const p = item.getPos().clone().project(camera);
+          if (p.z > 1) item.el.style.display = 'none';
+          else {
+            item.el.style.display = 'block';
+            item.el.style.left = ((p.x * 0.5 + 0.5) * w) + 'px';
+            item.el.style.top = ((-p.y * 0.5 + 0.5) * h) + 'px';
+          }
+        });
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        const w = getW(), h = getH();
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    })();
+  </script>
+</body>
+</html>
